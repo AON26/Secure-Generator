@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!-- ======================================================================
+  GENERADOR DE CONTRASEÑAS - index.html
+  ------------------------------------------------------------------------
+  Este archivo define la ESTRUCTURA (qué elementos existen).
+    style.css -> cómo se ven
+    app.js    -> qué hacen
+
+  Leyenda de los comentarios:
+    [CSS] = regla de style.css que estiliza este elemento
+    [JS]  = uso que hace app.js de este elemento
+
+  REGLAS DEL PROYECTO
+  1. No cambies un id/class sin actualizar también app.js y style.css.
+  2. Cada id debe ser ÚNICO en toda la página.
+  3. No escribas <style>, style="..." ni onclick="..." aquí: el CSP del
+     sitio bloquea CSS y JS incrustados. Todo va en style.css y app.js.
+  4. Mantén los <label>: dan accesibilidad y agrandan el área de clic.
+  ====================================================================== -->
+<!-- lang="es": idioma del contenido. Lo usan lectores de pantalla y traductores. -->
+<html lang="es">
+<head>
+  <!-- Codificación de caracteres: sin esto, la "ñ" y las tildes se ven mal. -->
+  <meta charset="utf-8">
+
+  <!-- Hace que la página se adapte al ancho del celular.
+       [CSS] Los @media (max-width: 30rem) de la sección 12 dependen de esto. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Texto de la pestaña del navegador y de los resultados de Google. -->
+  <title>Generador de contraseñas seguras</title>
+
+  <!-- Iconos de la pestaña. Los archivos deben estar en esta misma carpeta.
+       El CSP los permite porque son del mismo origen (img-src 'self'). -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#1f6feb">
+
+  <!-- Conecta la hoja de estilos. Sin esta línea la página se ve sin diseño. -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<!-- <main> = contenido principal (etiqueta semántica, ayuda a lectores de pantalla).
+     [CSS] .card (sección 4): caja central blanca con sombra. Además es un
+           contenedor flex vertical, así que el espacio entre sus hijos lo da
+           "gap"; no hace falta margin en cada elemento. -->
+<main class="card">
+
+  <!-- Título principal. Debe haber un solo <h1> por página.
+       [CSS] h1 (sección 5). -->
+  <h1>Generador de contraseñas</h1>
+
+  <!-- Mensaje de confianza para el usuario.
+       [CSS] .note (sección 5): texto pequeño y gris. -->
+  <p class="note">Se generan en tu navegador. No se envían ni se guardan.</p>
+
+  <!-- ======================= SELECTOR DE MODO =======================
+       Dos botones de opción (radio): solo se puede elegir uno.
+       [CSS] .row (sección 6.1): fila flexible.
+       [CSS] ".row label" (6.6): cada opción se ve como una "píldora".
+       [CSS] ".row label:has(input:checked)": la opción marcada se rellena
+             con el color de marca. -->
+  <div class="row">
+    <!-- name="mode": agrupa los radios (son excluyentes entre sí).
+         value: valor interno; el texto visible es solo para el usuario.
+         checked: opción marcada por defecto.
+         [JS] document.querySelector("input[name=mode]:checked").value
+              decide si se genera "chars" o "phrase".
+         [JS] El evento "change" de estos radios muestra u oculta las
+              secciones #opt-chars y #opt-phrase. -->
+    <label><input type="radio" name="mode" value="chars" checked> Aleatoria</label>
+    <label><input type="radio" name="mode" value="phrase"> Frase</label>
+  </div>
+
+  <!-- ================= OPCIONES: MODO ALEATORIA =================
+       [CSS] ".card > section" (6.1): caja con fondo gris suave.
+       [JS]  Se oculta con el atributo hidden al elegir "Frase". -->
+  <section id="opt-chars">
+
+    <!-- Deslizador de longitud (8 a 64, inicia en 16).
+         [CSS] label (6.2): flex con wrap; el range (width:100%) baja
+               solo a una segunda línea.
+         [CSS] output (6.3): número en negrita y color de marca.
+         [CSS] input[type=range] (6.4): color de marca y altura táctil.
+         [JS]  bind("len", "lenOut") copia el valor del deslizador al <output>.
+         [JS]  +$("len").value es la longitud usada en genPassword(). -->
+    <label>Longitud: <output id="lenOut">16</output>
+      <input type="range" id="len" min="8" max="64" value="16">
+    </label>
+
+    <!-- Casillas de tipos de caracteres (todas marcadas por defecto).
+         [CSS] input[type=checkbox] (6.4): color de marca y tamaño.
+         [JS]  buildSets() lee .checked de cada una.
+         OJO: los id lower/upper/digits/symbols deben coincidir con las
+         llaves del objeto BASE en app.js. -->
+    <label><input type="checkbox" id="lower" checked> Minúsculas</label>
+    <label><input type="checkbox" id="upper" checked> Mayúsculas</label>
+    <label><input type="checkbox" id="digits" checked> Números</label>
+    <label><input type="checkbox" id="symbols" checked> Símbolos</label>
+
+    <!-- Quita caracteres que se confunden al leerlos (I, l, 1, O, 0, o).
+         [JS] buildSets() los filtra usando la constante AMBIGUOUS. -->
+    <label><input type="checkbox" id="noAmbig" checked> Evitar caracteres ambiguos (Il1O0)</label>
+  </section>
+
+  <!-- ==================== OPCIONES: MODO FRASE ====================
+       hidden: empieza oculta. app.js la muestra al elegir "Frase".
+       [CSS] La regla [hidden] { display:none !important } (sección 11)
+             es IMPRESCINDIBLE: sin ella, display:flex de ".card > section"
+             anularía el atributo hidden y la sección siempre se vería. -->
+  <section id="opt-phrase" hidden>
+
+    <!-- Número de palabras (4 a 10).
+         [JS] bind("words", "wordsOut") y genPhrase(n, ...). -->
+    <label>Palabras: <output id="wordsOut">5</output>
+      <input type="range" id="words" min="4" max="10" value="5">
+    </label>
+
+    <!-- Lista desplegable de separador.
+         value = lo que lee JavaScript (value=" " es un espacio real);
+         el texto entre etiquetas es lo que ve el usuario.
+         [CSS] select (6.5): borde, fondo y fuente heredada.
+         [JS]  $("sep").value -->
+    <label>Separador:
+      <select id="sep">
+        <option value="-">-</option>
+        <option value=" ">espacio</option>
+        <option value=".">.</option>
+      </select>
+    </label>
+
+    <!-- [JS] $("cap").checked: capitaliza la primera letra de cada palabra.
+         [JS] $("addNum").checked: agrega un número al final. -->
+    <label><input type="checkbox" id="cap" checked> Capitalizar</label>
+    <label><input type="checkbox" id="addNum" checked> Añadir número</label>
+  </section>
+
+  <!-- ================== CANTIDAD (MODO EQUIPOS) ==================
+       Está FUERA de las dos secciones porque aplica a ambos modos.
+       [JS] bind("count", "cntOut") y el bucle for de generate(). -->
+  <label>Cantidad (equipos): <output id="cntOut">1</output>
+    <input type="range" id="count" min="1" max="50" value="1">
+  </label>
+
+  <!-- ===================== BOTÓN GENERAR =====================
+       type="button": evita que actúe como "enviar formulario".
+       [CSS] button (sección 7): botón principal con relleno.
+       [CSS] #gen: ocupa todo el ancho de la tarjeta.
+       [JS]  $("gen").addEventListener("click", generate) -->
+  <button id="gen" type="button">Generar</button>
+
+  <!-- ===================== LISTA DE RESULTADOS =====================
+       Empieza vacía; app.js crea un <li> por contraseña.
+       aria-live="polite": los lectores de pantalla anuncian los cambios
+       sin interrumpir.
+       [CSS] #results (sección 8): lista sin viñetas, con scroll interno
+             (max-height) para lotes grandes.
+       [CSS] "#results li": fuente monoespaciada, clic = selecciona todo.
+       [CSS] "#results:empty": se oculta mientras no hay contraseñas.
+       [JS]  generate() la limpia y la llena usando textContent
+             (nunca innerHTML, para evitar inyección de código). -->
+  <ul id="results" aria-live="polite"></ul>
+
+  <!-- [CSS] .row (6.1) para la fila; .secondary (sección 7) = botón de solo borde.
+       [JS]  $("copyAll").addEventListener("click", copyAll) -->
+  <div class="row">
+    <button id="copyAll" type="button" class="secondary">Copiar todas</button>
+  </div>
+
+  <!-- ===================== MEDIDOR DE FORTALEZA =====================
+       Empieza vacío. app.js escribe "Entropía: NN bits (Etiqueta)".
+       [CSS] .strength (sección 9): caja con barra de color a la izquierda.
+       [CSS] .strength:empty: se oculta mientras no tenga texto.
+       [CSS] .strength[data-level="weak|ok|strong|very-strong"]: cambia el
+             color según el nivel.
+       [JS]  $("strength").dataset.level = level(bits) escribe ese atributo. -->
+  <p id="strength" class="strength"></p>
+
+  <!-- ===================== MENSAJES DE ESTADO =====================
+       Avisos: "Copiado...", errores, etc.
+       role="status": el lector de pantalla lo anuncia automáticamente.
+       [CSS] .note (gris y pequeño) y "#status" (min-height para que la
+             tarjeta no "salte" al aparecer un mensaje).
+       [JS]  $("status").textContent = "..." -->
+  <p id="status" class="note" role="status"></p>
+
+  <!-- ===================== CONSEJOS (ACORDEÓN) =====================
+       <details> abre y cierra solo, sin JavaScript.
+       [CSS] .tips (sección 10): borde, texto pequeño; el <summary>
+             tiene cursor de mano y negrita. -->
+  <details class="tips">
+    <summary>Buenas prácticas para tu equipo</summary>
+    <ul>
+      <li>Usa un gestor de contraseñas (por ejemplo, Bitwarden) en lugar de recordarlas.</li>
+      <li>Una contraseña distinta por cada servicio.</li>
+      <li>Activa la verificación en dos pasos (2FA) donde sea posible.</li>
+      <li>No compartas contraseñas por WhatsApp o correo.</li>
+    </ul>
+  </details>
+
+</main>
+
+<!-- El script va AL FINAL del body: así el HTML ya existe cuando JavaScript
+     busca elementos por id. En el <head> fallaría.
+     Archivo externo = permitido por el CSP (script-src 'self'). -->
+<script src="app.js"></script>
+</body>
+</html>

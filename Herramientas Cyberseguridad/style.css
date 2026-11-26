@@ -1,0 +1,502 @@
+/* ==========================================================================
+   GENERADOR DE CONTRASEÑAS - style.css
+   --------------------------------------------------------------------------
+   GUÍA RÁPIDA PARA QUIEN CONTINÚE ESTE PROYECTO
+   --------------------------------------------------------------------------
+   Archivos del proyecto:
+     index.html  -> estructura (qué elementos existen)
+     style.css   -> apariencia (este archivo)
+     app.js      -> comportamiento (genera las contraseñas)
+
+   Reglas del proyecto:
+   1. Colores, espacios y tamaños viven en VARIABLES (sección 1).
+      Para cambiar la marca, edita solo esa sección.
+   2. NO renombres los id ni las clases que usa app.js
+      (#gen, #copyAll, #results, #strength, #status, #len, #words, #count...).
+      Si los cambias en el CSS o en el HTML, deja de funcionar el JavaScript.
+   3. NO uses @import, fuentes de Google ni estilos en línea (style="...").
+      La política de seguridad (CSP) del sitio solo permite recursos del
+      mismo origen ('self'). Por eso usamos fuentes del sistema.
+   4. Unidades: usamos "rem" (1rem = tamaño de letra base del navegador)
+      para que la página respete el zoom y la configuración del usuario.
+   5. Después de cualquier cambio, prueba: modo claro, modo oscuro,
+      pantalla de celular (~360px) y navegación solo con teclado (Tab).
+
+   ÍNDICE
+     1. Variables (design tokens)
+     2. Modo oscuro
+     3. Reinicio básico (reset)
+     4. Página y tarjeta principal
+     5. Tipografía
+     6. Formularios (etiquetas, deslizadores, casillas, select)
+     7. Botones
+     8. Lista de resultados
+     9. Medidor de fortaleza
+    10. Consejos (details/summary)
+    11. Estados y utilidades (hidden, foco)
+    12. Diseño responsive (celulares)
+    13. Accesibilidad: movimiento reducido
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. VARIABLES (DESIGN TOKENS)
+   Una variable se declara como --nombre: valor; y se usa como var(--nombre).
+   ":root" significa "toda la página", así que están disponibles en todo el CSS.
+   ========================================================================== */
+:root {
+  /* Le dice al navegador que la página soporta modo claro y oscuro,
+     para que controles nativos (casillas, scrollbars) se adapten solos. */
+  color-scheme: light dark;
+
+  /* --- Colores (modo claro) --- */
+  --color-bg: #f3f5f9;            /* fondo de la página */
+  --color-surface: #ffffff;       /* fondo de la tarjeta */
+  --color-surface-alt: #eef2f8;   /* fondo de elementos dentro de la tarjeta */
+  --color-text: #1a2233;          /* texto principal */
+  --color-text-muted: #55607a;    /* texto secundario (notas) */
+  --color-border: #d6dce8;        /* bordes suaves */
+  --color-accent: #1f6feb;        /* color de marca: botones, foco, deslizadores */
+  --color-accent-hover: #1757bd;  /* color de marca al pasar el mouse */
+  --color-accent-contrast: #ffffff; /* texto sobre el color de marca */
+
+  /* --- Colores del medidor de fortaleza (los usa la sección 9) --- */
+  --color-weak: #d1242f;          /* débil */
+  --color-ok: #9a6700;            /* aceptable */
+  --color-strong: #90b39a;        /* fuerte */
+  --color-very-strong: #0b6b3a;   /* muy fuerte */
+
+  /* --- Espaciado: escala consistente (múltiplos de 0.25rem = 4px) --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* --- Forma y profundidad --- */
+  --radius-sm: 0.5rem;            /* esquinas de botones y cajas */
+  --radius-lg: 1rem;              /* esquinas de la tarjeta */
+  --shadow-card: 0 4px 24px rgba(20, 30, 60, 0.08);
+
+  /* --- Tipografía --- */
+  /* Fuentes del sistema: cero descargas y compatibles con el CSP. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* --- Animaciones --- */
+  --transition: 150ms ease;
+}
+
+
+/* ==========================================================================
+   2. MODO OSCURO
+   Se activa solo si el sistema operativo del usuario está en modo oscuro.
+   Solo redefinimos las variables: el resto del CSS no cambia.
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #030303;
+    --color-surface: #000000;
+    --color-surface-alt: #1e2b40;
+    --color-text: #e8edf5;
+    --color-text-muted: #9aa6b8;
+    --color-border: #2c3a52;
+    --color-accent: #58ffdb;
+    --color-accent-hover: #79b8ff;
+    --color-accent-contrast: #0b1220; /* texto oscuro sobre azul claro: contraste legible */
+
+    --color-weak: #ff7b72;
+    --color-ok: #e3b341;
+    --color-strong: #384843;
+    --color-very-strong: #3fb950;
+
+    --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+
+/* ==========================================================================
+   3. REINICIO BÁSICO (RESET)
+   Los navegadores traen estilos por defecto distintos entre sí.
+   Aquí dejamos una base predecible.
+   ========================================================================== */
+
+/* border-box: el padding y el borde se cuentan DENTRO del ancho declarado.
+   Sin esto, un elemento de width:100% con padding se desbordaría. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Evita que el celular agrande el texto por su cuenta al girar la pantalla. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+
+/* ==========================================================================
+   4. PÁGINA Y TARJETA PRINCIPAL
+   <body> da el fondo; <main class="card"> es la caja central con todo el
+   generador. Si lo incrustas en un iframe, el fondo se integra con tu sitio.
+   ========================================================================== */
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;                 /* interlineado cómodo para leer */
+  color: var(--color-text);
+  background: var(--color-bg);
+  padding: var(--space-4);          /* margen para que la tarjeta no toque los bordes */
+}
+
+.card {
+  max-width: 34rem;                 /* ~544px: ancho máximo en pantallas grandes */
+  margin: var(--space-5) auto;      /* "auto" a los lados la centra */
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+
+  /* Layout: apila los hijos verticalmente con separación uniforme.
+     Así NO hace falta poner margin en cada elemento. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+
+/* ==========================================================================
+   5. TIPOGRAFÍA
+   ========================================================================== */
+h1 {
+  margin: 0;                        /* el espacio lo maneja el "gap" de .card */
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+/* Texto de apoyo ("Se generan en tu navegador..." y mensajes de estado). */
+.note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+
+/* ==========================================================================
+   6. FORMULARIOS
+   ========================================================================== */
+
+/* --- 6.1 Grupos de opciones (<section>) y filas (.row) ---
+   Ambos son contenedores flex. Los <section> apilan en columna y las
+   .row (selector de modo, botón copiar) ponen elementos en línea. */
+.card > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-sm);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;                  /* si no caben, bajan a la siguiente línea */
+  gap: var(--space-2);
+}
+
+/* --- 6.2 Etiquetas (<label>) ---
+   Cada label es un mini-flex: [casilla] [texto]. Con flex-wrap, en las
+   etiquetas con deslizador el <input type="range"> (width:100%) baja
+   solo a una segunda línea bajo el texto y su valor. */
+label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;                  /* indica que se puede hacer clic */
+}
+
+/* --- 6.3 Valor numérico junto al deslizador (<output>) --- */
+output {
+  font-weight: 700;
+  color: var(--color-accent);
+  min-width: 2ch;                   /* "ch" = ancho de un dígito: evita saltos al pasar de 9 a 10 */
+}
+
+/* --- 6.4 Deslizadores, casillas y radios ---
+   accent-color pinta los controles NATIVOS con el color de marca, así evitamos
+   CSS largo y mantenemos accesibilidad del navegador. */
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent);
+}
+
+input[type="range"] {
+  width: 100%;
+  height: 1.5rem;                   /* área táctil más cómoda en celular */
+  cursor: pointer;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  flex-shrink: 0;                   /* que no se aplaste si el texto es largo */
+}
+
+/* --- 6.5 Lista desplegable (<select>) --- */
+select {
+  font: inherit;                    /* hereda la fuente de la página (por defecto no lo hace) */
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* --- 6.6 Selector de modo (Aleatoria / Frase) ---
+   Los labels dentro de .row se ven como "píldoras". La opción marcada se
+   resalta con :has(), que consulta si el label contiene algo marcado.
+   Es una mejora progresiva: en navegadores muy viejos se ve sin resaltar,
+   pero sigue funcionando. */
+.row label {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;             /* valor alto = bordes totalmente redondos */
+  background: var(--color-surface);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.row label:hover {
+  border-color: var(--color-accent);
+}
+
+.row label:has(input:checked) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+/* Si no existe un hijo marcado (p. ej. label sin input), no se resalta. */
+
+
+/* ==========================================================================
+   7. BOTONES
+   Hay dos variantes:
+     button            -> acción principal (relleno de color)   ej: #gen
+     button.secondary  -> acción secundaria (solo borde)        ej: #copyAll
+   Para agregar una nueva variante, crea una clase (ej. button.danger).
+   ========================================================================== */
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: var(--space-3) var(--space-5);
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+}
+
+button:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+button:active {
+  transform: translateY(1px);       /* efecto "presionado" */
+}
+
+button.secondary {
+  color: var(--color-accent);
+  background: transparent;
+}
+
+button.secondary:hover {
+  color: var(--color-accent-contrast);
+  background: var(--color-accent);
+}
+
+/* El botón principal ocupa todo el ancho de la tarjeta: más fácil de tocar. */
+#gen {
+  width: 100%;
+  font-size: 1.05rem;
+}
+
+
+/* ==========================================================================
+   8. LISTA DE RESULTADOS (#results)
+   app.js crea un <li> por cada contraseña generada y usa textContent
+   (nunca innerHTML) para evitar inyección de código. Mantén esa práctica.
+   ========================================================================== */
+#results {
+  list-style: none;                 /* quita las viñetas */
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  /* Si el usuario genera 50, la lista se desplaza dentro de la tarjeta
+     en vez de alargar toda la página. */
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+#results li {
+  font-family: var(--font-mono);    /* monoespaciada: distingue l, I, 1, O, 0 */
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  word-break: break-all;            /* las contraseñas largas no se desbordan */
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+
+  /* Un solo clic selecciona toda la contraseña: cómodo para copiar a mano. */
+  user-select: all;
+  cursor: text;
+}
+
+/* Si no hay resultados (lista vacía), no ocupa espacio. */
+#results:empty {
+  display: none;
+}
+
+
+/* ==========================================================================
+   9. MEDIDOR DE FORTALEZA (.strength)
+   Muestra el texto "Entropía: NN bits (Etiqueta)".
+   El color depende del atributo data-level, que se puede poner desde JS:
+       $("strength").dataset.level = "weak" | "ok" | "strong" | "very-strong";
+   Si app.js no lo define, se ve en estilo neutro (la sección funciona igual).
+   ========================================================================== */
+.strength {
+  --strength-color: var(--color-text-muted);   /* valor por defecto */
+
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  color: var(--strength-color);
+  background: var(--color-surface-alt);
+  border-left: 4px solid var(--strength-color); /* barra de color a la izquierda */
+  border-radius: var(--radius-sm);
+}
+
+/* Cada nivel solo cambia la variable local; el resto se recalcula solo. */
+.strength[data-level="weak"]        { --strength-color: var(--color-weak); }
+.strength[data-level="ok"]          { --strength-color: var(--color-ok); }
+.strength[data-level="strong"]      { --strength-color: var(--color-strong); }
+.strength[data-level="very-strong"] { --strength-color: var(--color-very-strong); }
+
+/* Si el medidor aún no tiene texto, se oculta. */
+.strength:empty {
+  display: none;
+}
+
+
+/* ==========================================================================
+   10. CONSEJOS (<details> / <summary>)
+   <details> es un acordeón nativo: abre y cierra sin JavaScript.
+   ========================================================================== */
+.tips {
+  font-size: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
+
+.tips summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tips ul {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.tips li + li {
+  margin-top: var(--space-1);       /* separa elementos SIN margen en el primero */
+}
+
+
+/* ==========================================================================
+   11. ESTADOS Y UTILIDADES
+   ========================================================================== */
+
+/* IMPORTANTE: el atributo HTML "hidden" lo usa app.js para alternar entre
+   las opciones de "Aleatoria" y "Frase". Como definimos display:flex en los
+   <section>, ese display ganaría sobre "hidden" y no se ocultarían.
+   Esta regla garantiza que "hidden" siempre oculte. NO la borres. */
+[hidden] {
+  display: none !important;
+}
+
+/* Indicador de foco para quien navega con teclado (Tab).
+   :focus-visible lo muestra solo con teclado, no al hacer clic con mouse.
+   NUNCA pongas "outline: none" sin reemplazarlo: rompe la accesibilidad. */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Mensaje de estado (#status): reserva altura mínima para que la tarjeta
+   no "salte" cuando aparece o desaparece un mensaje. */
+#status {
+  min-height: 1.4em;
+}
+
+
+/* ==========================================================================
+   12. DISEÑO RESPONSIVE
+   Enfoque: el CSS base ya se adapta (flex, max-width, rem).
+   Aquí solo ajustamos lo que en celulares pequeños necesita cambios.
+   Un "media query" aplica estas reglas solo si la pantalla cumple la condición.
+   ========================================================================== */
+@media (max-width: 30rem) {         /* 30rem = 480px */
+  body {
+    padding: var(--space-2);        /* menos margen exterior */
+  }
+
+  .card {
+    margin: var(--space-2) auto;
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+  }
+
+  h1 {
+    font-size: 1.3rem;
+  }
+
+  /* El botón Copiar también a todo el ancho para tocarlo fácil. */
+  #copyAll {
+    width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   13. ACCESIBILIDAD: MOVIMIENTO REDUCIDO
+   Algunas personas activan "reducir movimiento" en su sistema (mareos,
+   vestibular). Si lo hicieron, quitamos las transiciones.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
